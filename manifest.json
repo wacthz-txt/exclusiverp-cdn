@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "launcher": {
-    "versionCode": 106,
-    "versionName": "1.0.6",
+    "versionCode": 107,
+    "versionName": "1.0.7",
     "apkUrl": "https://github.com/wacthz-txt/exclusiverp-cdn/releases/download/v1.0.0/ExclusiveRP-Launcher-release.apk"
   },
   "data": {
