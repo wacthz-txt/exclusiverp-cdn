@@ -1,0 +1,66 @@
+name: Build sampx.asi (Win32 Release)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/build-sampx.yml"
+  workflow_dispatch:
+
+jobs:
+  build-sampx:
+    runs-on: windows-2022
+
+    steps:
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Clone plugin-sdk and sampx-plugins
+        shell: pwsh
+        run: |
+          git clone --depth 1 --recursive https://github.com/DK22Pac/plugin-sdk.git plugin-sdk
+          git clone --depth 1 https://github.com/AufaaaQ/sampx-plugins.git sampx-plugins
+
+      - name: Build plugin-sdk (Plugin.lib Win32 Release)
+        shell: pwsh
+        run: |
+          $sdkDir = (Resolve-Path "plugin-sdk").Path
+          $env:PLUGIN_SDK_DIR = $sdkDir
+          Push-Location $sdkDir
+          $premake = Get-ChildItem -Path "tools" -Recurse -Filter "premake5.exe" | Select-Object -First 1
+          if (-not $premake) { throw "premake5.exe not found in plugin-sdk/tools" }
+          & $premake.FullName vs2022
+          $proj = Get-ChildItem -Path "." -Recurse -Filter "plugin_sa.vcxproj" | Select-Object -First 1
+          if (-not $proj) { throw "plugin_sa.vcxproj not found" }
+          $xml = [xml](Get-Content $proj.FullName)
+          $cfgs = $xml.Project.ItemGroup | Where-Object { $_.Label -eq "ProjectConfigurations" } | ForEach-Object { $_.ProjectConfiguration }
+          Write-Host "Available configs:"
+          $cfgs | ForEach-Object { Write-Host "  $($_.Configuration) | $($_.Platform)" }
+          $rel = $cfgs | Where-Object { $_.Configuration -match "Release" -and $_.Platform -eq "Win32" } | Select-Object -First 1
+          if (-not $rel) { $rel = $cfgs | Where-Object { $_.Configuration -match "Release" } | Select-Object -First 1 }
+          Write-Host "Building: $($rel.Configuration) | $($rel.Platform)"
+          msbuild $proj.FullName /p:Configuration="$($rel.Configuration)" /p:Platform="$($rel.Platform)" /m /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $lib = Get-ChildItem -Path "output" -Recurse -Filter "*plugin*.lib" | Select-Object -First 1
+          if (-not $lib) { throw "Plugin.lib not found in output/" }
+          Write-Host "Built lib: $($lib.FullName)"
+          New-Item -ItemType Directory -Path "output\lib" -Force | Out-Null
+          if ($lib.FullName -ne (Join-Path $sdkDir "output\lib\Plugin.lib")) {
+              Copy-Item $lib.FullName "output\lib\Plugin.lib" -Force
+          }
+          Pop-Location
+
+      - name: Build sampx.asi (Win32 Release)
+        shell: pwsh
+        run: |
+          $sdkDir = ((Resolve-Path "plugin-sdk").Path) -replace '\\','/'
+          cmake -S sampx-plugins/client -B sampx-plugins/client/build -G "Visual Studio 17 2022" -A Win32 "-DPLUGIN_SDK_DIR=$sdkDir"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build sampx-plugins/client/build --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -Path "sampx-plugins/client/build" -Recurse -Filter "*.asi" | Select-Object FullName, Length
+
+      - name: Upload sampx.asi artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampx-asi
+          path: sampx-plugins/client/build/Release/sampx.asi
