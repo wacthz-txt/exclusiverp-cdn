@@ -28,7 +28,8 @@ jobs:
           Push-Location $sdkDir
           $premake = Get-ChildItem -Path "tools" -Recurse -Filter "premake5.exe" | Select-Object -First 1
           if (-not $premake) { throw "premake5.exe not found in plugin-sdk/tools" }
-          & $premake.FullName vs2022
+          & $premake.FullName vs2022 "--file=$sdkDir\tools\premake\premake5.lua"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $proj = Get-ChildItem -Path "." -Recurse -Filter "plugin_sa.vcxproj" | Select-Object -First 1
           if (-not $proj) { throw "plugin_sa.vcxproj not found" }
           $xml = [xml](Get-Content $proj.FullName)
