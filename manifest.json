@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "launcher": {
-    "versionCode": 124,
-    "versionName": "1.0.24",
+    "versionCode": 125,
+    "versionName": "1.0.25",
     "apkUrl": "https://github.com/wacthz-txt/exclusiverp-cdn/releases/download/v1.0.0/ExclusiveRP-Launcher-release.apk"
   },
   "data": {
@@ -17,8 +17,8 @@
       },
       {
         "name": "exclusiverp_modpack.zip",
-        "size": 35033862,
-        "sha256": "128b83d292be7ce0d9f798c8cc44feb24cdad152049d835ef6152161301173b5",
+        "size": 35825911,
+        "sha256": "6c2938a9988a5240fdd804754828aec5c931c439c0e16d44d3092b6d863e6978",
         "baseData": false
       }
     ]
